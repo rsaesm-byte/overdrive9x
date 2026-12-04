@@ -12,7 +12,7 @@ Jogo de corrida em 3D no estilo dos clássicos de SNES dos anos 90, feito em Web
 - Som de motor sintetizado por cilindro (V8, V12, 6 cilindros turbo, boxer, elétrico) e trilhas originais no estilo synth-rock dos anos 90.
 - Dano visível (amassados, peças caindo, fumaça, fogo), gasolina que acaba e pit stop.
 - Recordes e ranking salvos no aparelho, com sincronização por GitHub Gist (token só com escopo `gist`) e código de backup.
-- Funciona no computador (teclado ou controle) e no celular (botões na tela, deitado).
+- Funciona no computador (teclado ou controle) e no celular: acelera sozinho, 2 toques na tela = turbo, tocar e segurar = freio, setas para virar e botão DRIFT.
 
 ## Controles
 | Ação | Teclado |

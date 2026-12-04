@@ -240,7 +240,7 @@ kbd{font-family:'Press Start 2P',monospace;font-size:11px;padding:4px 6px;border
     <tr><td>Drift (segure e vire na curva)</td><td class="n"><kbd>SHIFT</kbd> ou <kbd>X</kbd></td></tr>
     <tr><td>Câmera</td><td class="n"><kbd>C</kbd></td></tr>
     <tr><td>Pausa / Música</td><td class="n"><kbd>P</kbd> <kbd>ESC</kbd> <kbd>M</kbd> ou botão II</td></tr>
-    <tr><td>Celular</td><td class="n">Botões na tela, deitado</td></tr>
+    <tr><td>Celular</td><td class="n">Acelera sozinho • 2 toques = turbo • tocar e segurar = freio • ◀ ▶ viram • DRIFT</td></tr>
     <tr><td>Pular a apresentação</td><td class="n"><kbd>ENTER</kbd></td></tr>
   </table>
   <p style="font-size:14px">Curva rápida demais faz o carro perder tração e rodar. Segure SHIFT e vire para fazer drift: cada drift enche a barra e ganha +1 turbo (até 5). Fique colado atrás de outro carro para pegar vácuo. A gasolina acaba: entre na faixa azul do <b>PIT</b> antes da largada (lado direito, abaixo de 120 km/h) para abastecer e consertar. Controle de videogame também funciona.</p>
@@ -272,7 +272,7 @@ kbd{font-family:'Press Start 2P',monospace;font-size:11px;padding:4px 6px;border
 #touch div{display:flex;gap:12px;align-items:flex-end}
 #touch button{pointer-events:auto;width:72px;height:72px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);font:12px 'Press Start 2P',monospace;touch-action:none}
 </style>
-<div id="touch" hidden><div><button data-k="L">◀</button><button data-k="R">▶</button></div><div><button data-k="F" style="background:rgba(255,160,40,.45)">DRIFT</button><button data-k="N" style="background:rgba(40,120,255,.5)">N2O</button><button data-k="D">FREIO</button><button data-k="U" style="width:88px;height:88px;background:rgba(255,46,126,.5)">ACEL</button></div></div>
+<div id="touch" hidden><div><button data-k="L">◀</button><button data-k="R">▶</button></div><div><button data-k="F" style="background:rgba(255,160,40,.45)">DRIFT</button></div></div>
 
 <script>setTimeout(()=>{if(!window.__ok){const l=document.getElementById('loading');l.innerHTML='Não consegui carregar o motor 3D (Three.js).<br>Verifique a internet e recarregue a página.';}},20000)</script>
 <script type="module">
@@ -938,9 +938,17 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 function readInput(){const I={up:!!(keys.ArrowUp||keys.KeyW||touchK.U),down:!!(keys.ArrowDown||keys.KeyS||touchK.D),steer:((keys.ArrowRight||keys.KeyD||touchK.R)?1:0)-((keys.ArrowLeft||keys.KeyA||touchK.L)?1:0),nitro:!!(keys.Space||touchK.N),drift:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyX||touchK.F)};
+ if(G.touchMode&&!I.down&&$('touch').dataset.ok)I.up=true;
+ if(G.nitroReq){I.nitro=true;G.nitroReq=false;nitroPrev=false;}
  try{const gp=navigator.getGamepads&&navigator.getGamepads()[0];if(gp){const ax=gp.axes[0];if(Math.abs(ax)>.15)I.steer=ax;if((gp.buttons[7]&&gp.buttons[7].value>.2)||gp.buttons[0]?.pressed)I.up=true;if((gp.buttons[6]&&gp.buttons[6].value>.2)||gp.buttons[2]?.pressed)I.down=true;if(gp.buttons[1]?.pressed||gp.buttons[5]?.pressed)I.nitro=true;if(gp.buttons[4]?.pressed||gp.buttons[3]?.pressed)I.drift=true;if(gp.buttons[9]?.pressed&&!G.gpStart){G.gpStart=1;onKey({code:'Escape'});}else if(!gp.buttons[9]?.pressed)G.gpStart=0;}}catch(e){}
  return I;}
-if('ontouchstart' in window||navigator.maxTouchPoints>0){$('touch').dataset.ok=1;for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();touchK[k]=true;});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{touchK[k]=false;});}}
+/* mobile gestures: auto-throttle, double tap = turbo, tap and hold = brake */
+const TG={last:0,timer:null,nT:null};
+addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!(G.state==='race'||G.state==='intro'))return;if(e.target.closest&&e.target.closest('button,input,textarea'))return;G.touchMode=true;const now=performance.now();
+ if(now-TG.last<320){TG.last=0;clearTimeout(TG.timer);touchK.D=false;G.nitroReq=true;return;}
+ TG.last=now;clearTimeout(TG.timer);TG.timer=setTimeout(()=>{touchK.D=true;},200);},{passive:true});
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerType!=='touch')return;if(e.target.closest&&e.target.closest('button'))return;clearTimeout(TG.timer);touchK.D=false;},{passive:true});
+if('ontouchstart' in window||navigator.maxTouchPoints>0){G.touchMode=coarse;$('touch').dataset.ok=1;for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();touchK[k]=true;});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{touchK[k]=false;});}}
 function onKey(e){const c=e.code;
  if(G.state==='title'&&(c==='Enter'||c==='Space')){audioInit();openSelect();}
  else if(G.state==='select'){if(c==='ArrowRight'||c==='ArrowDown')pickCar((G.cIdx+1)%CARS.length);if(c==='ArrowLeft'||c==='ArrowUp')pickCar((G.cIdx+CARS.length-1)%CARS.length);if(c==='KeyT')pickTrack((G.tIdx+1)%TRACKS.length);if(c==='Enter')startRace();if(c==='Escape')openTitle();}
@@ -1202,7 +1210,7 @@ $('trkList').addEventListener('click',e=>{const b=e.target.closest('[data-t]');i
 $('todList').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){G.tod=b.dataset.d;renderSelect();SFX.ui();}});
 function startRace(){audioInit();SFX.ok();const tod=G.tod==='rand'?['day','dusk','night'][Math.floor(Math.random()*3)]:G.tod;G.todNow=tod;
  buildWorld(G.tIdx,tod);setupRace(true);buildMini();G.state='intro';G.introT=0;G.lightState=-1;G.fuelMsg=0;G.noFuelT=0;G.prevUp=true;G.lastBeep=-1;camInit=false;camera.fov=50;hudCache={};
- only('');$('sema').hidden=true;$('card').hidden=false;$('cardt').textContent=G.def.name;$('cards').textContent=`${G.def.sub} • ${TODS.find(t=>t.id===tod).n} • ${G.def.laps} voltas`;
+ only('');$('sema').hidden=true;$('card').hidden=false;$('cardt').textContent=G.def.name;$('cards').textContent=`${G.def.sub} • ${TODS.find(t=>t.id===tod).n} • ${G.def.laps} voltas`+(G.touchMode&&$('touch').dataset.ok?' — acelera sozinho • 2 toques = turbo • segure = freio':'');
  engineStart(CARS[G.cIdx].style);musicStart(G.def.song);if(G.player.obj.pops)G.player.obj.pops.forEach(p=>p.rotation.x=0);}
 function setPause(on){if(on){G.prev=G.state;G.state='paused';only('pause');engineUpdate(0,0,0,0,0,false);$('pRes').focus();}else{G.state=G.prev;only('');last=performance.now();}}
 function toggleMusic(){SAVE.music=!SAVE.music;persist();if(AU.mus)AU.mus.gain.value=SAVE.music?.3:0;$('oMus').textContent='Música: '+(SAVE.music?'ligada':'desligada');}
