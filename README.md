@@ -24,3 +24,4 @@ Jogo de corrida em 3D no estilo dos clássicos de SNES dos anos 90, feito em Web
 | Câmera | C |
 | Pausa | P, Esc ou botão II |
 | Música | M |
+| Buscar versão nova | Botão ATUALIZAR JOGO (início ou pausa) |

@@ -164,10 +164,12 @@ input{border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(0
     <button class="btn alt" id="bRec">RECORDES</button>
     <button class="btn alt" id="bSync">SALVAR / SINCRONIZAR</button>
     <button class="btn dark" id="bHelp">CONTROLES</button>
+    <button class="btn dark" id="bUpd">ATUALIZAR JOGO</button>
   </div>
   <div class="opts"><button class="opt" id="oMus">Música: ligada</button><button class="opt" id="oQ">Qualidade: alta</button><button class="opt" id="oFs">Tela cheia</button></div>
   <div class="blink px">PRESSIONE ENTER</div>
   <div class="foot" id="syncSt2">Salvo só neste aparelho</div>
+  <div class="foot" style="opacity:.55">Overdrive 9X • versão 2.4</div>
 </div>
 
 <style>
@@ -241,6 +243,7 @@ kbd{font-family:'Press Start 2P',monospace;font-size:11px;padding:4px 6px;border
     <tr><td>Câmera</td><td class="n"><kbd>C</kbd></td></tr>
     <tr><td>Pausa / Música</td><td class="n"><kbd>P</kbd> <kbd>ESC</kbd> <kbd>M</kbd> ou botão II</td></tr>
     <tr><td>Celular</td><td class="n">Acelera sozinho • segure o lado esquerdo ou direito da tela para virar • 2 toques = turbo • botões FREIO e DRIFT</td></tr>
+    <tr><td>Buscar a versão mais nova</td><td class="n">Botão ATUALIZAR JOGO (início ou pausa)</td></tr>
     <tr><td>Pular a apresentação</td><td class="n"><kbd>ENTER</kbd></td></tr>
   </table>
   <p style="font-size:14px">Curva rápida demais faz o carro perder tração e rodar. Segure SHIFT e vire para fazer drift: cada drift enche a barra e ganha +1 turbo (até 5). Fique colado atrás de outro carro para pegar vácuo. A gasolina acaba: entre na faixa azul do <b>PIT</b> antes da largada (lado direito, abaixo de 120 km/h) para abastecer e consertar. Controle de videogame também funciona.</p>
@@ -264,7 +267,7 @@ kbd{font-family:'Press Start 2P',monospace;font-size:11px;padding:4px 6px;border
 #stage,#touch{touch-action:none}</style>
 <div id="pause" class="screen" hidden><div class="box" style="text-align:center">
   <h2>PAUSA</h2>
-  <div class="row"><button class="btn" id="pRes">CONTINUAR</button><button class="btn alt" id="pRe">REINICIAR</button><button class="btn dark" id="pMenu">MENU</button></div>
+  <div class="row"><button class="btn" id="pRes">CONTINUAR</button><button class="btn alt" id="pRe">REINICIAR</button><button class="btn dark" id="pMenu">MENU</button><button class="btn dark" id="pUpd">ATUALIZAR</button></div>
 </div></div>
 
 <style>
@@ -1228,6 +1231,10 @@ $('sCon').onclick=()=>{const t=$('sTok').value.trim();if(!t){setSync('Cole o tok
 $('sDis').onclick=()=>{SY.gist=null;try{localStorage.removeItem('overdrive9x_gist')}catch(e){}if(!SY.ref){SY.mode=null;setSync('Gist desconectado. Recordes seguem salvos neste aparelho.');}};
 $('pbtn').onclick=()=>{if(G.state==='race'||G.state==='intro')setPause(true);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.state==='race'||G.state==='intro')setPause(true);}else syncNow();});
+async function updateGame(btn){if(btn){btn.disabled=true;btn.textContent='ATUALIZANDO…';}store();try{await Promise.race([syncNow(),new Promise(r=>setTimeout(r,4000))]);}catch(e){}
+ try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}}catch(e){}
+ if(/github\.io$/.test(location.hostname))location.replace(location.pathname+'?v='+Date.now()+location.hash);else location.reload();}
+$('bUpd').onclick=()=>updateGame($('bUpd'));$('pUpd').onclick=()=>updateGame($('pUpd'));
 $('bHelp').onclick=()=>{audioInit();SFX.ui();only('help');$('helpBack').focus();};
 $('helpBack').onclick=()=>{only('title');};
 $('recBack').onclick=()=>{only('title');};
